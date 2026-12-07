@@ -1,187 +1,94 @@
 #include "Memory_Game.h"
-#include <algorithm>
-#include <iostream>
-#include <limits>
 
-
-
-MemoryBoard::MemoryBoard()
-    : bgf::Board<char>(3, 3, BLANK) {
+memory_game::memory_game() : Board<char>(3, 3, ' ') {
 }
 
-bool MemoryBoard::update_board(const bgf::Move<char>& move) {
+bool memory_game::update_board(const Move<char>& move) {
     int x = move.get_x();
     int y = move.get_y();
-    char sym = move.get_symbol();
-
-    if (!in_bounds(x, y) || board[x][y] != BLANK) {
+    if (!in_bounds(x, y)) {
         return false;
     }
-    board[x][y] = sym;
-    ++n_moves;
+    if (board[x][y] != ' ') {
+        return false;
+    }
+    board[x][y] = move.get_symbol();
+    n_moves++;
     return true;
 }
 
-bool MemoryBoard::undo_move(const bgf::Move<char>& move) {
-    int x = move.get_x();
-    int y = move.get_y();
-
-    if (!in_bounds(x, y) || board[x][y] == BLANK) {
-        return false;
-    }
-
-    board[x][y] = BLANK;
-    --n_moves;
-    return true;
-}
-
-bool MemoryBoard::is_win(const bgf::Player<char>& player) const {
-    char s = player.get_symbol();
-
+bool memory_game::is_win(const Player<char>& player) const {
+    char symbol = player.get_symbol();
     for (int i = 0; i < 3; ++i) {
-        if ((board[i][0] == s && board[i][1] == s && board[i][2] == s) ||
-            (board[0][i] == s && board[1][i] == s && board[2][i] == s)) {
+        if (board[i][0] == symbol && board[i][1] == symbol && board[i][2] == symbol) {
             return true;
         }
     }
-
-    return (board[0][0] == s && board[1][1] == s && board[2][2] == s) ||
-        (board[0][2] == s && board[1][1] == s && board[2][0] == s);
+    for (int j = 0; j < 3; ++j) {
+        if (board[0][j] == symbol && board[1][j] == symbol && board[2][j] == symbol) {
+            return true;
+        }
+    }
+    if (board[0][0] == symbol && board[1][1] == symbol && board[2][2] == symbol) {
+        return true;
+    }
+    if (board[0][2] == symbol && board[1][1] == symbol && board[2][0] == symbol) {
+        return true;
+    }
+    return false;
 }
 
-bool MemoryBoard::is_draw(const bgf::Player<char>& player) const {
+bool memory_game::is_draw(const Player<char>& player) const {
     return n_moves == 9 && !is_win(player);
 }
 
-std::unique_ptr<bgf::Board<char>> MemoryBoard::clone() const {
-    return std::make_unique<MemoryBoard>(*this);
-}
-
-std::vector<bgf::Move<char>> MemoryBoard::get_valid_moves(char symbol) const {
-    std::vector<bgf::Move<char>> moves;
-    moves.reserve(9 - n_moves);
-
-    for (int i = 0; i < rows; ++i) {
-        for (int j = 0; j < columns; ++j) {
-            if (board[i][j] == BLANK) {
-                moves.emplace_back(i, j, symbol);
-            }
-        }
-    }
-    return moves;
-}
-
-std::vector<std::vector<char>> MemoryBoard::get_display_matrix() const {
-    std::vector<std::vector<char>> display(rows, std::vector<char>(columns, BLANK));
-    for (int i = 0; i < rows; ++i) {
-        for (int j = 0; j < columns; ++j) {
-            if (board[i][j] != BLANK) {
-                display[i][j] = HIDDEN;
+vector<vector<char>> memory_game::get_display_matrix() const {
+    vector<vector<char>> display(3, vector<char>(3, ' '));
+    for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < 3; ++j) {
+            if (board[i][j] != ' ') {
+                display[i][j] = '/';
             }
         }
     }
     return display;
 }
 
-MemoryMinimaxPlayer::MemoryMinimaxPlayer(std::string name, char symbol)
-    : bgf::Player<char>(std::move(name), symbol, bgf::PlayerType::AI) {
+
+memory_player::memory_player(std::string name, char symbol)
+    : Player<char>(name, symbol, PlayerType::HUMAN) {
 }
 
-char MemoryMinimaxPlayer::opponent_symbol() const {
-    return (this->symbol == 'X') ? 'O' : 'X';
+
+memory_console_ui::memory_console_ui() : ConsoleUI<char>(3) {
 }
 
-int MemoryMinimaxPlayer::minimax(bgf::Board<char>& sim_board, int depth, bool is_maximizing) const {
-    bgf::Player<char> self_probe(this->name, this->symbol, bgf::PlayerType::AI);
-    bgf::Player<char> opp_probe("Opponent", opponent_symbol(), bgf::PlayerType::HUMAN);
-
-    if (sim_board.is_win(self_probe)) return 10 - depth;
-    if (sim_board.is_win(opp_probe)) return depth - 10;
-    if (sim_board.is_draw(self_probe)) return 0;
-
-    if (is_maximizing) {
-        int best_score = std::numeric_limits<int>::min();
-        for (const auto& move : sim_board.get_valid_moves(this->symbol)) {
-            sim_board.update_board(move);
-            best_score = std::max(best_score, minimax(sim_board, depth + 1, false));
-            sim_board.undo_move(move);
-        }
-        return best_score;
-    }
-    else {
-        int best_score = std::numeric_limits<int>::max();
-        for (const auto& move : sim_board.get_valid_moves(opponent_symbol())) {
-            sim_board.update_board(move);
-            best_score = std::min(best_score, minimax(sim_board, depth + 1, true));
-            sim_board.undo_move(move);
-        }
-        return best_score;
-    }
-}
-
-std::optional<bgf::Move<char>> MemoryMinimaxPlayer::choose_move() {
-    const bgf::Board<char>* board = this->get_board_ptr();
-    if (!board) return std::nullopt;
-
-    std::unique_ptr<bgf::Board<char>> sim_board = board->clone();
-    if (!sim_board) return std::nullopt;
-
-    std::vector<bgf::Move<char>> candidates = sim_board->get_valid_moves(this->symbol);
-    if (candidates.empty()) return std::nullopt;
-
-    int best_score = std::numeric_limits<int>::min();
-    std::optional<bgf::Move<char>> best_move = std::nullopt;
-
-    for (const auto& move : candidates) {
-        sim_board->update_board(move);
-        int score = minimax(*sim_board, 0, false);
-        sim_board->undo_move(move);
-
-        if (score > best_score) {
-            best_score = score;
-            best_move = move;
-        }
-    }
-
-    return best_move;
-}
-
-MemoryConsoleUI::MemoryConsoleUI()
-    : bgf::ConsoleUI<char>(3) {
-}
-
-std::array<std::shared_ptr<bgf::Player<char>>, 2> MemoryConsoleUI::setup_players() {
-    auto create_player = [this](const std::string& label, char symbol) -> std::shared_ptr<bgf::Player<char>> {
-        std::string name = prompt_player_name(label);
-        bgf::PlayerType type = prompt_player_type(label);
-
-        switch (type) {
-        case bgf::PlayerType::RANDOM:
-            return std::make_shared<bgf::RandomPlayer<char>>(name, symbol);
-        case bgf::PlayerType::AI:
-            return std::make_shared<MemoryMinimaxPlayer>(name, symbol);
-        case bgf::PlayerType::HUMAN:
-        default:
-            return std::make_shared<bgf::Player<char>>(name, symbol, bgf::PlayerType::HUMAN);
-        }
+array<shared_ptr<Player<char>>, 2> memory_console_ui::setup_players() {
+    string name1, name2;
+    cout << "Enter Player 1 name: ";
+    getline(cin >> ws, name1);
+    cout << "Enter Player 2 name: ";
+    getline(cin >> ws, name2);
+    array<shared_ptr<Player<char>>, 2> players = {
+        make_shared<memory_player>(name1, 'X'),
+        make_shared<memory_player>(name2, 'O')
     };
-
-    return {
-        create_player("Player X", 'X'),
-        create_player("Player O", 'O')
-    };
+    return players;
 }
 
-std::optional<bgf::Move<char>> MemoryConsoleUI::get_human_move(const bgf::Player<char>& player) {
+optional<Move<char>> memory_console_ui::get_human_move(const Player<char>& player) {
     int x, y;
-    std::cout << "\n" << player.get_name() << " (" << player.get_symbol()
-        << "), enter x and y (0 to 2): ";
 
-    while (!(std::cin >> x >> y) || x < 0 || x > 2 || y < 0 || y > 2) {
-        std::cin.clear();
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-        std::cout << "Invalid input. Please enter two numbers between 0 and 2: ";
+    cout << player.get_name()
+        << " (" << player.get_symbol() << ") ";
+
+    cout << "Enter row and column (0-2): ";
+
+    if (!(cin >> x >> y)) {
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout << "Invalid input. Please enter two integers.\n";
+        return std::nullopt;
     }
-
-    return bgf::Move<char>(x, y, player.get_symbol());
+    return Move<char>(x, y, player.get_symbol());
 }
