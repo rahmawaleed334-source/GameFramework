@@ -3,7 +3,6 @@
 
 memory_game::memory_game() : Board<char>(3, 3, ' ') {
 }
-
 bool memory_game::update_board(const Move<char>& move) {
     int x = move.get_x();
     int y = move.get_y();
