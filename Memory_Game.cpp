@@ -1,8 +1,6 @@
 #include "Memory_Game.h"
 #include <algorithm>
 
-// ==================== memory_game ====================
-
 memory_game::memory_game() : Board<char>(3, 3, ' ') {
 }
 
@@ -90,8 +88,6 @@ memory_player::memory_player(std::string name, char symbol)
     : Player<char>(name, symbol, PlayerType::HUMAN) {
 }
 
-// ==================== memory_minimax_player ====================
-
 memory_minimax_player::memory_minimax_player(std::string name, char symbol)
     : Player<char>(name, symbol, PlayerType::AI) {
 }
@@ -153,8 +149,6 @@ optional<Move<char>> memory_minimax_player::choose_move() {
     }
     return best_move;
 }
-
-// ==================== memory_console_ui ====================
 
 memory_console_ui::memory_console_ui() : ConsoleUI<char>(3) {
 }
