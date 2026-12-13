@@ -1,14 +1,20 @@
-#include <memory>
-#include "BoardGame_Framework.h"
-#include "Game3.h"
+#include<iostream>
+#include<memory>
+#include"Game4.h"
 
+
+using namespace std;
 int main() {
-    auto board = std::make_shared<XOBoard>();
-    auto ui = std::make_shared<XOConsoleUI>();
-    auto players = ui->setup_players();
+	auto board = make_shared<XOBoard>();
 
-    bgf::GameEngine<char> engine(board, players, ui);
-    engine.run();
+	auto ui = make_shared<XOConsoleUI>();
 
-    return 0;
+	auto players = ui->setup_players();
+
+	bgf::GameEngine<char>game(board, players, ui);
+
+	game.run();
+
+	return 0;
 }
+
