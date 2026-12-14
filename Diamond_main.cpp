@@ -4,7 +4,7 @@
 
 int main() {
     auto board = std::make_shared<DiamondBoard>();
-    auto ui = std::make_shared<DiamondUI>();
+    auto ui = std::make_shared<DiamondConsoleUI>();
     auto players = ui->setup_players();
 
     bgf::GameEngine<char> game(board, players, ui);
@@ -12,4 +12,3 @@ int main() {
 
     return 0;
 }
-
