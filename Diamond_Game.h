@@ -8,7 +8,7 @@
 
 class DiamondBoard : public bgf::Board<char> {
 private:
-    bool has_line(char s, int dir, int len) const;
+    bool has_line(char s, int dir, int len) const; 
 
 public:
     DiamondBoard();
@@ -22,16 +22,20 @@ public:
     std::vector<bgf::Move<char>> get_valid_moves(char symbol) const override;
 };
 
-class DiamondAI : public bgf::Player<char> {
+class DiamondMinimaxPlayer : public bgf::Player<char> {
+private:
+    char opponent_symbol() const;
+    int minimax(bgf::Board<char>& b, int depth, bool is_max) const;
+
 public:
-    DiamondAI(std::string name, char symbol);
+    DiamondMinimaxPlayer(std::string name, char symbol);
 
     std::optional<bgf::Move<char>> choose_move() override;
 };
 
-class DiamondUI : public bgf::ConsoleUI<char> {
+class DiamondConsoleUI : public bgf::ConsoleUI<char> {
 public:
-    DiamondUI();
+    DiamondConsoleUI();
 
     void display_board_matrix(const std::vector<std::vector<char>>& m) const override;
     std::array<std::shared_ptr<bgf::Player<char>>, 2> setup_players() override;
