@@ -4,7 +4,6 @@
 #include <iostream>
 
 FourByFourBoard::FourByFourBoard() : bgf::Board<char>(4, 4, BLANK) {
-    // Starting arrangement shown in the assignment: four tokens per player.
     board[0] = {'O', 'X', 'O', 'X'};
     board[3] = {'X', 'O', 'X', 'O'};
     n_moves = 0;
@@ -62,7 +61,6 @@ bool FourByFourBoard::undo_move(const bgf::Move<char>& move) {
 }
 
 bool FourByFourBoard::has_three(char symbol) const {
-    // Every possible group of three consecutive cells in a row, column, or diagonal.
     for (int r = 0; r < 4; ++r)
         for (int c = 0; c <= 1; ++c)
             if (board[r][c] == symbol && board[r][c + 1] == symbol && board[r][c + 2] == symbol) return true;
