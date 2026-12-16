@@ -1,3 +1,4 @@
+#include <limits>
 #include "Infinity_Game.h"
 
 InfinityBoard::InfinityBoard() : bgf::Board<char>(3, 3, ' ') {
@@ -22,10 +23,13 @@ bool InfinityBoard::update_board(const bgf::Move<char>& move) {
     board[x][y] = move.get_symbol();
     n_moves++;
     history.push_back({ x, y });
+
     if (has_line(move.get_symbol())) {
         winner = move.get_symbol();
+        return true;
     }
 
+    if (history.size() > 6) {
         board[history[0].first][history[0].second] = ' ';
         history.erase(history.begin());
     }
@@ -118,4 +122,40 @@ std::optional<bgf::Move<char>> InfinityMinimaxPlayer::choose_move() {
     }
 
     return best_move;
+}
+
+InfinityConsoleUI::InfinityConsoleUI() : bgf::ConsoleUI<char>(3) {}
+
+std::array<std::shared_ptr<bgf::Player<char>>, 2> InfinityConsoleUI::setup_players() {
+    std::array<std::shared_ptr<bgf::Player<char>>, 2> players;
+    std::string labels[2] = { "Player X", "Player O" };
+    char symbols[2] = { 'X', 'O' };
+    for (int i = 0; i < 2; i++) {
+        std::string name = prompt_player_name(labels[i]);
+        bgf::PlayerType type = prompt_player_type(labels[i]);
+
+        if (type == bgf::PlayerType::RANDOM) {
+            players[i] = std::make_shared<bgf::RandomPlayer<char>>(name, symbols[i]);
+        } else if (type == bgf::PlayerType::AI) {
+            players[i] = std::make_shared<InfinityMinimaxPlayer>(name, symbols[i]);
+        } else {
+            players[i] = std::make_shared<bgf::Player<char>>(name, symbols[i], bgf::PlayerType::HUMAN);
+        }
+    }
+
+    return players;
+}
+
+std::optional<bgf::Move<char>> InfinityConsoleUI::get_human_move(const bgf::Player<char>& player) {
+    int x, y;
+    std::cout << "\n" << player.get_name() << " (" << player.get_symbol()
+              << "), enter x and y (0 to 2): ";
+
+    while (!(std::cin >> x >> y) || x < 0 || x > 2 || y < 0 || y > 2) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid input. Please enter two numbers between 0 and 2: ";
+    }
+
+    return bgf::Move<char>(x, y, player.get_symbol());
 }
